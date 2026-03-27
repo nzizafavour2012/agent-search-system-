@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Agent Search System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            background: rgba(255,255,255,0.95);
+        }
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            padding: 10px 30px;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        .search-result {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #667eea;
+        }
+        .relevance-bar {
+            height: 8px;
+            border-radius: 4px;
+            background: #e9ecef;
+            overflow: hidden;
+        }
+        .relevance-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #ffc107, #dc3545);
+            transition: width 0.3s ease;
+        }
+        .tab-content {
+            padding: 20px 0;
+        }
+        .stats-card {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px;
+        }
+        .agent-card {
+            transition: transform 0.2s;
+        }
+        .agent-card:hover {
+            transform: translateY(-5px);
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container py-5">
+        <!-- Header -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 text-white mb-3">
+                <i class="fas fa-robot"></i> Agent Search System
+            </h1>
+            <p class="lead text-white-50">Discover, register, and find the perfect agents for your tasks</p>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="card">
+            <div class="card-header bg-white border-0">
+                <ul class="nav nav-tabs card-header-tabs" id="mainTabs" role="tablist">
+                    <li class="nav-item">
+                        <a class="nav-link active" id="search-tab" data-bs-toggle="tab" href="#search" role="tab">
+                            <i class="fas fa-search"></i> Search Agents
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="recommend-tab" data-bs-toggle="tab" href="#recommend" role="tab">
+                            <i class="fas fa-lightbulb"></i> Recommendations
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="web-search-tab" data-bs-toggle="tab" href="#web-search" role="tab">
+                            <i class="fas fa-globe"></i> Web Search
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="register-tab" data-bs-toggle="tab" href="#register" role="tab">
+                            <i class="fas fa-plus-circle"></i> Register Agent
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" id="stats-tab" data-bs-toggle="tab" href="#stats" role="tab">
+                            <i class="fas fa-chart-bar"></i> Statistics
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="card-body">
+                <div class="tab-content" id="mainTabContent">
+
+                    <!-- Search Tab -->
+                    <div class="tab-pane fade show active" id="search" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="input-group mb-3">
+                                    <input type="text" class="form-control form-control-lg" id="searchQuery"
+                                           placeholder="Search agents by name, description, or tags...">
+                                    <select class="form-select" id="searchType">
+                                        <option value="all">All Types</option>
+                                        <option value="registry">Registry Search</option>
+                                        <option value="semantic">Semantic Search</option>
+                                        <option value="capability">Capability Search</option>
+                                    </select>
+                                    <button class="btn btn-primary" onclick="performSearch()">
+                                        <i class="fas fa-search"></i> Search
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <button class="btn btn-outline-secondary w-100" onclick="loadAllAgents()">
+                                    <i class="fas fa-list"></i> Show All Agents
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="loading" id="searchLoading">
+                            <div class="spinner"></div>
+                            <p class="mt-2">Searching...</p>
+                        </div>
+
+                        <div id="searchResults"></div>
+                    </div>
+
+                    <!-- Recommendations Tab -->
+                    <div class="tab-pane fade" id="recommend" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-9">
+                                <textarea class="form-control" id="taskDescription" rows="3"
+                                          placeholder="Describe your task (e.g., 'I need to analyze customer data and generate reports')"></textarea>
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select mb-2" id="recommendCount">
+                                    <option value="3">Top 3</option>
+                                    <option value="5">Top 5</option>
+                                    <option value="10">Top 10</option>
+                                </select>
+                                <button class="btn btn-primary w-100" onclick="getRecommendations()">
+                                    <i class="fas fa-magic"></i> Get Recommendations
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="loading mt-3" id="recommendLoading">
+                            <div class="spinner"></div>
+                            <p class="mt-2">Finding best agents...</p>
+                        </div>
+
+                        <div id="recommendResults" class="mt-4"></div>
+                    </div>
+
+                    <!-- Web Search Tab -->
+                    <div class="tab-pane fade" id="web-search" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <input type="text" class="form-control form-control-lg" id="webQuery"
+                                       placeholder="Search the web...">
+                            </div>
+                            <div class="col-md-2">
+                                <select class="form-select" id="webService">
+                                    <option value="duckduckgo">DuckDuckGo</option>
+                                    <option value="github">GitHub</option>
+                                    <option value="stackoverflow">Stack Overflow</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-primary w-100" onclick="performWebSearch()">
+                                    <i class="fas fa-search"></i> Search
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="loading mt-3" id="webLoading">
+                            <div class="spinner"></div>
+                            <p class="mt-2">Searching the web...</p>
+                        </div>
+
+                        <div id="webResults" class="mt-4"></div>
+                    </div>
+
+                    <!-- Register Tab -->
+                    <div class="tab-pane fade" id="register" role="tabpanel">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Agent ID</label>
+                                    <input type="text" class="form-control" id="agentId" placeholder="unique_id">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Name</label>
+                                    <input type="text" class="form-control" id="agentName" placeholder="Agent Name">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Version</label>
+                                    <input type="text" class="form-control" id="agentVersion" placeholder="1.0.0">
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Author</label>
+                                    <input type="text" class="form-control" id="agentAuthor" placeholder="Your Name">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Capabilities</label>
+                                    <input type="text" class="form-control" id="agentCapabilities"
+                                           placeholder="data_analysis, visualization, reporting">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label">Tags</label>
+                                    <input type="text" class="form-control" id="agentTags"
+                                           placeholder="analytics, data, ai">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" id="agentDescription" rows="3"
+                                      placeholder="Describe what this agent does..."></textarea>
+                        </div>
+                        <button class="btn btn-success" onclick="registerAgent()">
+                            <i class="fas fa-plus"></i> Register Agent
+                        </button>
+                        <div id="registerResult" class="mt-3"></div>
+                    </div>
+
+                    <!-- Statistics Tab -->
+                    <div class="tab-pane fade" id="stats" role="tabpanel">
+                        <div class="row" id="statsContent">
+                            <div class="col-md-4">
+                                <div class="card stats-card text-white mb-3">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-robot fa-2x mb-2"></i>
+                                        <h3 id="agentCount">-</h3>
+                                        <p class="mb-0">Total Agents</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card stats-card text-white mb-3">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-file-alt fa-2x mb-2"></i>
+                                        <h3 id="docCount">-</h3>
+                                        <p class="mb-0">Documents Indexed</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card stats-card text-white mb-3">
+                                    <div class="card-body text-center">
+                                        <i class="fas fa-brain fa-2x mb-2"></i>
+                                        <h3 id="semanticStatus">-</h3>
+                                        <p class="mb-0">Semantic Search</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="loadStats()">
+                            <i class="fas fa-sync"></i> Refresh Statistics
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Load initial data
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStats();
+        });
+
+        function showLoading(elementId) {
+            document.getElementById(elementId).style.display = 'block';
+        }
+
+        function hideLoading(elementId) {
+            document.getElementById(elementId).style.display = 'none';
+        }
+
+        function performSearch() {
+            const query = document.getElementById('searchQuery').value.trim();
+            const searchType = document.getElementById('searchType').value;
+
+            if (!query) {
+                alert('Please enter a search query');
+                return;
+            }
+
+            showLoading('searchLoading');
+
+            fetch('/api/search', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    query: query,
+                    search_type: searchType
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading('searchLoading');
+                displaySearchResults(data);
+            })
+            .catch(error => {
+                hideLoading('searchLoading');
+                console.error('Error:', error);
+                document.getElementById('searchResults').innerHTML =
+                    '<div class="alert alert-danger">Error performing search</div>';
+            });
+        }
+
+        function displaySearchResults(data) {
+            let html = '';
+
+            if (data.registry && data.registry.length > 0) {
+                html += '<h5><i class="fas fa-database"></i> Registry Search Results</h5>';
+                data.registry.forEach(agent => {
+                    html += `
+                        <div class="search-result agent-card">
+                            <h6>${agent.name} <small class="text-muted">v${agent.version}</small></h6>
+                            <p class="mb-2">${agent.description}</p>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Capabilities:</strong> ${agent.capabilities.join(', ')}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>Tags:</strong> ${agent.tags.join(', ')}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            if (data.semantic && data.semantic.length > 0) {
+                html += '<h5 class="mt-4"><i class="fas fa-brain"></i> Semantic Search Results</h5>';
+                data.semantic.forEach(result => {
+                    const score = result.relevance_score || 0;
+                    const percentage = (score * 100).toFixed(1);
+                    const barWidth = Math.min(score * 100, 100);
+                    html += `
+                        <div class="search-result agent-card">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0">${result.title || result.name}</h6>
+                                <span class="badge bg-success">${percentage}% match</span>
+                            </div>
+                            <div class="relevance-bar mb-2">
+                                <div class="relevance-fill" style="width: ${barWidth}%"></div>
+                            </div>
+                            <p class="mb-0">${result.description || 'No description available'}</p>
+                        </div>
+                    `;
+                });
+            }
+
+            if (data.capability && data.capability.length > 0) {
+                html += '<h5 class="mt-4"><i class="fas fa-tools"></i> Capability Search Results</h5>';
+                data.capability.forEach(agent => {
+                    html += `
+                        <div class="search-result agent-card">
+                            <h6>${agent.name}</h6>
+                            <p class="mb-2">${agent.description}</p>
+                            <strong>Capabilities:</strong> ${agent.capabilities.join(', ')}
+                        </div>
+                    `;
+                });
+            }
+
+            if (!html) {
+                html = '<div class="alert alert-info">No results found</div>';
+            }
+
+            document.getElementById('searchResults').innerHTML = html;
+        }
+
+        function loadAllAgents() {
+            fetch('/api/agents')
+            .then(response => response.json())
+            .then(data => {
+                const results = { registry: data.agents };
+                displaySearchResults(results);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('searchResults').innerHTML =
+                    '<div class="alert alert-danger">Error loading agents</div>';
+            });
+        }
+
+        function getRecommendations() {
+            const task = document.getElementById('taskDescription').value.trim();
+            const count = document.getElementById('recommendCount').value;
+
+            if (!task) {
+                alert('Please describe your task');
+                return;
+            }
+
+            showLoading('recommendLoading');
+
+            fetch('/api/recommend', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    task: task,
+                    top_n: parseInt(count)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading('recommendLoading');
+                displayRecommendations(data.recommendations);
+            })
+            .catch(error => {
+                hideLoading('recommendLoading');
+                console.error('Error:', error);
+                document.getElementById('recommendResults').innerHTML =
+                    '<div class="alert alert-danger">Error getting recommendations</div>';
+            });
+        }
+
+        function displayRecommendations(recommendations) {
+            let html = '';
+
+            if (recommendations && recommendations.length > 0) {
+                recommendations.forEach((rec, index) => {
+                    const score = rec.relevance_score || 0;
+                    const percentage = (score * 100).toFixed(1);
+                    const barWidth = Math.min(score * 100, 100);
+                    html += `
+                        <div class="search-result agent-card">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h4 class="mb-0">${index + 1}. ${rec.title || rec.name}</h4>
+                                <span class="badge bg-success">${percentage}% match</span>
+                            </div>
+                            <div class="relevance-bar mb-3">
+                                <div class="relevance-fill" style="width: ${barWidth}%"></div>
+                            </div>
+                            <p class="mb-0">${rec.description || 'No description available'}</p>
+                        </div>
+                    `;
+                });
+            } else {
+                html = '<div class="alert alert-info">No recommendations found</div>';
+            }
+
+            document.getElementById('recommendResults').innerHTML = html;
+        }
+
+        function performWebSearch() {
+            const query = document.getElementById('webQuery').value.trim();
+            const service = document.getElementById('webService').value;
+
+            if (!query) {
+                alert('Please enter a search query');
+                return;
+            }
+
+            showLoading('webLoading');
+
+            fetch('/api/web_search', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    query: query,
+                    service: service
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading('webLoading');
+                displayWebResults(data.results, service);
+            })
+            .catch(error => {
+                hideLoading('webLoading');
+                console.error('Error:', error);
+                document.getElementById('webResults').innerHTML =
+                    '<div class="alert alert-danger">Error performing web search</div>';
+            });
+        }
+
+        function displayWebResults(results, service) {
+            let html = '';
+
+            if (results && results.length > 0) {
+                html += `<h5><i class="fas fa-globe"></i> ${service.charAt(0).toUpperCase() + service.slice(1)} Results</h5>`;
+                results.forEach(result => {
+                    html += `
+                        <div class="search-result">
+                            <h6><a href="${result.url || '#'}" target="_blank">${result.title || result.name}</a></h6>
+                            <p class="mb-2">${result.snippet || result.description || 'No description'}</p>
+                            ${result.stars ? `<small class="text-muted"><i class="fas fa-star"></i> ${result.stars} stars</small>` : ''}
+                            ${result.score ? `<small class="text-muted"><i class="fas fa-thumbs-up"></i> ${result.score} points</small>` : ''}
+                        </div>
+                    `;
+                });
+            } else {
+                html = '<div class="alert alert-info">No web results found</div>';
+            }
+
+            document.getElementById('webResults').innerHTML = html;
+        }
+
+        function registerAgent() {
+            const agent = {
+                id: document.getElementById('agentId').value.trim(),
+                name: document.getElementById('agentName').value.trim(),
+                description: document.getElementById('agentDescription').value.trim(),
+                capabilities: document.getElementById('agentCapabilities').value.split(',').map(c => c.trim()).filter(c => c),
+                tags: document.getElementById('agentTags').value.split(',').map(t => t.trim()).filter(t => t),
+                version: document.getElementById('agentVersion').value.trim() || '1.0.0',
+                author: document.getElementById('agentAuthor').value.trim() || 'Web User'
+            };
+
+            if (!agent.id || !agent.name || !agent.description) {
+                alert('Please fill in at least ID, Name, and Description');
+                return;
+            }
+
+            fetch('/api/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(agent)
+            })
+            .then(response => response.json())
+            .then(data => {
+                const resultDiv = document.getElementById('registerResult');
+                if (data.success) {
+                    resultDiv.innerHTML = '<div class="alert alert-success">Agent registered successfully!</div>';
+                    // Clear form
+                    document.querySelectorAll('#register input, #register textarea').forEach(el => el.value = '');
+                    // Refresh stats
+                    loadStats();
+                } else {
+                    resultDiv.innerHTML = '<div class="alert alert-danger">Failed to register agent</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('registerResult').innerHTML =
+                    '<div class="alert alert-danger">Error registering agent</div>';
+            });
+        }
+
+        function loadStats() {
+            fetch('/api/stats')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('agentCount').textContent = data.agents || 0;
+                document.getElementById('docCount').textContent = data.documents.total_documents || 0;
+                document.getElementById('semanticStatus').textContent = data.semantic_indexed ? 'Active' : 'Inactive';
+            })
+            .catch(error => {
+                console.error('Error loading stats:', error);
+            });
+        }
+
+        // Enter key support
+        document.getElementById('searchQuery').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') performSearch();
+        });
+
+        document.getElementById('webQuery').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') performWebSearch();
+        });
+    </script>
+</body>
+</html>

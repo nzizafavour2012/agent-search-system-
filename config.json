@@ -1,0 +1,36 @@
+{
+  "semantic_search": {
+    "max_features": 500,
+    "min_df": 1,
+    "max_df": 0.95,
+    "ngram_range": [1, 2],
+    "stop_words": "english"
+  },
+  "web_search": {
+    "timeout": 10,
+    "max_retries": 3,
+    "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+  },
+  "document_indexing": {
+    "batch_size": 100,
+    "supported_formats": [
+      ".txt",
+      ".md",
+      ".pdf",
+      ".json",
+      ".py",
+      ".js",
+      ".html"
+    ],
+    "encoding": "utf-8"
+  },
+  "agent_registry": {
+    "auto_backup": true,
+    "backup_interval": 3600
+  },
+  "performance": {
+    "cache_enabled": true,
+    "cache_ttl": 3600,
+    "max_search_results": 100
+  }
+}
